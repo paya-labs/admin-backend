@@ -31,16 +31,16 @@
     },
     "peerDependencies": {
         "vue": "^3.5.0",
-        "vue-router": "^5.1.0"
+        "vue-router": "^5.6.1"
     },
     "devDependencies": {
         "@tailwindcss/vite": "^4.3.5",
-        "@vitejs/plugin-vue": "^6.0.11",
+        "@vitejs/plugin-vue": "^6.1.1",
         "@vue/test-utils": "^2.6.0",
         "jsdom": "^31.0.1",
         "tailwindcss": "^4.3.5",
         "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000",
-        "vite-plus": "1.7.0"
+        "vite-plus": "1.9.0"
     },
     "keywords": [
         "vue",
@@ -66,9 +66,9 @@
         "@fullcalendar/list": "^6.1.22",
         "@fullcalendar/timegrid": "^6.1.22",
         "@fullcalendar/vue3": "^6.1.22",
-        "@tiptap/markdown": "^3.35.0",
+        "@tiptap/markdown": "^3.35.1",
         "@tiptap/pm": "^3.35.0",
-        "@tiptap/starter-kit": "^3.35.0",
-        "@tiptap/vue-3": "^3.35.0"
+        "@tiptap/starter-kit": "^3.35.1",
+        "@tiptap/vue-3": "^3.35.1"
     }
 }
