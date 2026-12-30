@@ -32,6 +32,11 @@ export const moduleConfig = {
             route: '/forms',
         },
         {
+            label: 'Select',
+            icon: 'list',
+            route: '/select',
+        },
+        {
             label: 'Date Picker',
             icon: 'calendar',
             route: '/date-picker',
