@@ -28,6 +28,7 @@ import AppModal from './components/AppModal.vue';
 import AppMultiSelect from './components/AppMultiSelect.vue';
 import AppPageHeader from './components/AppPageHeader.vue';
 import AppPagination from './components/AppPagination.vue';
+import AppPopover from './components/AppPopover.vue';
 import AppRadio from './components/AppRadio.vue';
 import AppRowActionMenu from './components/AppRowActionMenu.vue';
 import AppRowActionMenuItem from './components/AppRowActionMenuItem.vue';
@@ -165,6 +166,7 @@ export {
     AppMultiSelect,
     AppPageHeader,
     AppPagination,
+    AppPopover,
     AppRadio,
     AppRowActionMenu,
     AppRowActionMenuItem,
@@ -250,6 +252,7 @@ export const AdminUIPlugin: Plugin<AdminUIPluginOptions[]> = {
         app.component(`${prefix}ConfirmModal`, AppConfirmModal);
         app.component(`${prefix}BottomSheet`, AppBottomSheet);
         app.component(`${prefix}Pagination`, AppPagination);
+        app.component(`${prefix}Popover`, AppPopover);
         app.component(`${prefix}PageHeader`, AppPageHeader);
         app.component(`${prefix}Form`, AppForm);
         app.component(`${prefix}Icon`, AppIcon);

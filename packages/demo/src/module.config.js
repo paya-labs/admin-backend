@@ -37,6 +37,11 @@ export const moduleConfig = {
             route: '/date-picker',
         },
         {
+            label: 'Popover',
+            icon: 'layers',
+            route: '/popover',
+        },
+        {
             label: 'Tables',
             icon: 'table',
             route: '/tables',

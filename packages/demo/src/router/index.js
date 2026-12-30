@@ -9,6 +9,7 @@ import Components from '../pages/Components.vue';
 import Crud from '../pages/Crud.vue';
 import Dashboard from '../pages/Dashboard.vue';
 import DatePicker from '../pages/DatePicker.vue';
+import Popover from '../pages/Popover.vue';
 import Forms from '../pages/Forms.vue';
 import Icons from '../pages/Icons.vue';
 import Modals from '../pages/Modals.vue';
@@ -37,6 +38,11 @@ const routes = [
         path: '/date-picker',
         name: 'DatePicker',
         component: DatePicker,
+    },
+    {
+        path: '/popover',
+        name: 'Popover',
+        component: Popover,
     },
     {
         path: '/tables',
