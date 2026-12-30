@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { nextTick } from 'vue';
 import AppDatePicker from '../../src/components/AppDatePicker.vue';
@@ -8,8 +8,8 @@ const findPopover = () => document.querySelector('.app-popover');
 const findDialogs = () => document.querySelectorAll('[role="dialog"]');
 
 let wrapper;
-const mountPopover = (props = {}) =>
-    (wrapper = mount(
+const mountPopover = (attrs = {}) => {
+    wrapper = mount(
         {
             components: { AppPopover, AppDatePicker },
             template: `
@@ -26,11 +26,12 @@ const mountPopover = (props = {}) =>
             `,
         },
         {
-            attrs: props,
+            attrs,
             attachTo: document.body,
             global: { stubs: { transition: true } },
         },
-    ));
+    );
+};
 
 const openPopover = async () => {
     await wrapper.find('.app-popover-trigger').trigger('click');
@@ -99,8 +100,7 @@ describe('AppPopover', () => {
         await openPopover();
 
         findPopover().querySelector('[aria-label="Start date"]').click();
-        await nextTick();
-        await nextTick();
+        await flushPromises();
         expect(findDialogs()).toHaveLength(2);
 
         const day = document.querySelector('[data-iso="2026-09-24"]');

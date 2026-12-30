@@ -9,16 +9,15 @@ import {
     type Ref,
 } from 'vue';
 
-type OwnsEventTarget = (
+type ContainsEventTarget = (
     target: EventTarget | null,
-    path: EventTarget[],
+    path?: EventTarget[],
 ) => boolean;
 
-const NESTED_POPOVER_OWNERS: InjectionKey<Set<OwnsEventTarget>> = Symbol(
-    'nestedPopoverOwners',
-);
+const CHILD_LAYER_CHECKS: InjectionKey<Set<ContainsEventTarget>> =
+    Symbol('childLayerChecks');
 
-const holdsTarget = (
+const elementContainsTarget = (
     element: HTMLElement | null,
     target: EventTarget | null,
     path: EventTarget[],
@@ -28,24 +27,27 @@ const holdsTarget = (
     return target instanceof Node && element.contains(target);
 };
 
-export function useNestedPopover(
+export function usePopoverLayer(
     element: Ref<HTMLElement | null>,
-): OwnsEventTarget {
-    const parentOwners = inject(NESTED_POPOVER_OWNERS, null);
-    const nestedOwners = new Set<OwnsEventTarget>();
+): ContainsEventTarget {
+    const parentLayerChecks = inject(CHILD_LAYER_CHECKS, null);
+    const childLayerChecks = new Set<ContainsEventTarget>();
 
-    const owns: OwnsEventTarget = (target, path) => {
-        if (holdsTarget(element.value, target, path)) return true;
-        return [...nestedOwners].some((nestedOwns) => nestedOwns(target, path));
+    const layerContainsTarget: ContainsEventTarget = (target, path = []) => {
+        if (elementContainsTarget(element.value, target, path)) return true;
+        for (const childContainsTarget of childLayerChecks) {
+            if (childContainsTarget(target, path)) return true;
+        }
+        return false;
     };
 
-    if (parentOwners) {
-        parentOwners.add(owns);
-        onBeforeUnmount(() => parentOwners.delete(owns));
+    if (parentLayerChecks) {
+        parentLayerChecks.add(layerContainsTarget);
+        onBeforeUnmount(() => parentLayerChecks.delete(layerContainsTarget));
     }
-    provide(NESTED_POPOVER_OWNERS, nestedOwners);
+    provide(CHILD_LAYER_CHECKS, childLayerChecks);
 
-    return owns;
+    return layerContainsTarget;
 }
 
 /**
@@ -60,7 +62,7 @@ export function usePopover(
     { align = 'start' }: { align?: 'start' | 'center' } = {},
 ) {
     const isOpen = ref(false);
-    const ownsTarget = useNestedPopover(popover);
+    const popoverContainsTarget = usePopoverLayer(popover);
     const style = ref<Record<string, string>>({});
 
     const position = (): void => {
@@ -105,7 +107,7 @@ export function usePopover(
         isOpen.value ? close(true) : open(afterOpen);
 
     const onScroll = (event: Event): void => {
-        if (ownsTarget(event.target, event.composedPath())) return;
+        if (popoverContainsTarget(event.target, event.composedPath())) return;
         close();
     };
 
@@ -117,7 +119,9 @@ export function usePopover(
         const path = event.composedPath();
         const insideTrigger =
             trigger.value !== null && path.includes(trigger.value);
-        if (!insideTrigger && !ownsTarget(event.target, path)) close();
+        const insidePopover = popoverContainsTarget(event.target, path);
+        if (insideTrigger || insidePopover) return;
+        close();
     };
 
     // Non-modal dialog: close when focus moves out of trigger + popover
@@ -126,7 +130,7 @@ export function usePopover(
         if (
             next instanceof Node &&
             !trigger.value?.contains(next) &&
-            !ownsTarget(next, [])
+            !popoverContainsTarget(next)
         ) {
             close();
         }

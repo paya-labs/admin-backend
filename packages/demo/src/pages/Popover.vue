@@ -93,14 +93,18 @@ const durationText = computed(() => {
 });
 
 const endTimeListStart = computed(() => {
-    if (endsOnStartDay.value) return range.value.startTime;
-    return '';
+    if (!endsOnStartDay.value) return undefined;
+    return range.value.startTime;
 });
 
 const location = ref('Room 2');
 
 const REPEAT_CHOICES = ['Does not repeat', 'Every week', 'Every month'];
 const repeat = ref(REPEAT_CHOICES[0]);
+const chooseRepeat = (choice, close) => {
+    repeat.value = choice;
+    close();
+};
 
 const dueDate = ref('');
 
@@ -290,10 +294,7 @@ const FIELD_HEADING_CLASS =
                                         :key="choice"
                                         type="button"
                                         class="text-text hover:bg-surface-hover focus-visible:ring-focus-ring cursor-pointer rounded-md px-2 py-1.5 text-left text-[13px] focus-visible:ring-2 focus-visible:outline-none"
-                                        @click="
-                                            repeat = choice;
-                                            close();
-                                        "
+                                        @click="chooseRepeat(choice, close)"
                                     >
                                         {{ choice }}
                                     </button>
