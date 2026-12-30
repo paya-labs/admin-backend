@@ -12,12 +12,12 @@
     },
     "dependencies": {
         "@paya-labs/admin-ui": "*",
-        "vue": "^3.5.46",
-        "vue-router": "^5.5.3"
+        "vue": "^3.5.48",
+        "vue-router": "^5.7.7"
     },
     "devDependencies": {
         "@tailwindcss/vite": "^4.3.5",
-        "@vitejs/plugin-vue": "^6.0.11",
+        "@vitejs/plugin-vue": "^6.1.2",
         "tailwindcss": "^4.3.5",
         "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000",
         "vite-plus": "1.12.0"
