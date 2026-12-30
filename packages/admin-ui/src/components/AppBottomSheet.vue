@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, watch } from 'vue';
+import { useNestedPopover } from '../composables/usePopover';
 
 const props = defineProps<{ open: boolean; title: string }>();
 const emit = defineEmits<{ close: [] }>();
 
 const sheetRef = ref<HTMLDivElement | null>(null);
+const overlayRef = ref<HTMLDivElement | null>(null);
+useNestedPopover(overlayRef);
 
 // aria-modal: Tab wraps inside the sheet instead of reaching the page behind
 const onKeydown = (event: KeyboardEvent): void => {
@@ -53,6 +56,7 @@ onBeforeUnmount(() => {
         >
             <div
                 v-if="open"
+                ref="overlayRef"
                 class="fixed inset-0 z-[var(--z-modal)]"
                 @keydown="onKeydown"
             >

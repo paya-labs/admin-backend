@@ -1,4 +1,52 @@
-import { nextTick, onBeforeUnmount, ref, watch, type Ref } from 'vue';
+import {
+    inject,
+    nextTick,
+    onBeforeUnmount,
+    provide,
+    ref,
+    watch,
+    type InjectionKey,
+    type Ref,
+} from 'vue';
+
+type OwnsEventTarget = (
+    target: EventTarget | null,
+    path: EventTarget[],
+) => boolean;
+
+const NESTED_POPOVER_OWNERS: InjectionKey<Set<OwnsEventTarget>> = Symbol(
+    'nestedPopoverOwners',
+);
+
+const holdsTarget = (
+    element: HTMLElement | null,
+    target: EventTarget | null,
+    path: EventTarget[],
+): boolean => {
+    if (!element) return false;
+    if (path.includes(element)) return true;
+    return target instanceof Node && element.contains(target);
+};
+
+export function useNestedPopover(
+    element: Ref<HTMLElement | null>,
+): OwnsEventTarget {
+    const parentOwners = inject(NESTED_POPOVER_OWNERS, null);
+    const nestedOwners = new Set<OwnsEventTarget>();
+
+    const owns: OwnsEventTarget = (target, path) => {
+        if (holdsTarget(element.value, target, path)) return true;
+        return [...nestedOwners].some((nestedOwns) => nestedOwns(target, path));
+    };
+
+    if (parentOwners) {
+        parentOwners.add(owns);
+        onBeforeUnmount(() => parentOwners.delete(owns));
+    }
+    provide(NESTED_POPOVER_OWNERS, nestedOwners);
+
+    return owns;
+}
 
 /**
  * Fixed-position popover anchored below a trigger (flips upward when it
@@ -12,6 +60,7 @@ export function usePopover(
     { align = 'start' }: { align?: 'start' | 'center' } = {},
 ) {
     const isOpen = ref(false);
+    const ownsTarget = useNestedPopover(popover);
     const style = ref<Record<string, string>>({});
 
     const position = (): void => {
@@ -56,12 +105,7 @@ export function usePopover(
         isOpen.value ? close(true) : open(afterOpen);
 
     const onScroll = (event: Event): void => {
-        if (
-            event.target instanceof Node &&
-            popover.value?.contains(event.target)
-        ) {
-            return;
-        }
+        if (ownsTarget(event.target, event.composedPath())) return;
         close();
     };
 
@@ -71,12 +115,9 @@ export function usePopover(
         // Dispatch-time path: a button that removes itself in its own handler
         // (panel drill-up) is already detached when this bubbles to document.
         const path = event.composedPath();
-        if (
-            !(trigger.value && path.includes(trigger.value)) &&
-            !(popover.value && path.includes(popover.value))
-        ) {
-            close();
-        }
+        const insideTrigger =
+            trigger.value !== null && path.includes(trigger.value);
+        if (!insideTrigger && !ownsTarget(event.target, path)) close();
     };
 
     // Non-modal dialog: close when focus moves out of trigger + popover
@@ -85,7 +126,7 @@ export function usePopover(
         if (
             next instanceof Node &&
             !trigger.value?.contains(next) &&
-            !popover.value?.contains(next)
+            !ownsTarget(next, [])
         ) {
             close();
         }
