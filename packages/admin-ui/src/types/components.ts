@@ -60,8 +60,12 @@ export type InputType =
     | 'url'
     | 'search';
 
+export type SelectValue = string | number;
+
 export interface SelectOption {
-    value: string | number;
+    value: SelectValue;
     label: string;
     disabled?: boolean;
 }
+
+export type SelectVariant = 'field' | 'inline';

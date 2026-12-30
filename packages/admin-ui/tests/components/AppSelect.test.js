@@ -12,6 +12,15 @@ const defaultOptions = [
 // Helper to find the teleported listbox in document.body
 const findListbox = () => document.querySelector('ul[role="listbox"]');
 const findAllOptions = () => document.querySelectorAll('li[role="option"]');
+const findPopover = () => document.querySelector('.app-select-popover');
+const findSearch = () => document.querySelector('.app-select-search');
+const TRIGGER_SELECTOR = '[aria-haspopup="listbox"]';
+const typeIntoSearch = async (text) => {
+    const search = findSearch();
+    search.value = text;
+    search.dispatchEvent(new Event('input'));
+    await nextTick();
+};
 
 describe('AppSelect', () => {
     afterEach(() => {
@@ -220,8 +229,7 @@ describe('AppSelect', () => {
         await wrapper.find('button').trigger('click');
         await nextTick();
 
-        const listbox = findListbox();
-        expect(listbox.style.display).toBe('none');
+        expect(findPopover().style.display).toBe('none');
     });
 
     it('renders disabled options with correct styling', async () => {
@@ -392,8 +400,7 @@ describe('AppSelect', () => {
         await wrapper.find('button').trigger('click');
         await nextTick();
 
-        const listbox = findListbox();
-        expect(listbox.style.position).toBe('fixed');
+        expect(findPopover().style.position).toBe('fixed');
     });
 
     it('sets dropdown width to match trigger button width', async () => {
@@ -407,9 +414,8 @@ describe('AppSelect', () => {
         await wrapper.find('button').trigger('click');
         await nextTick();
 
-        const listbox = findListbox();
         // In jsdom getBoundingClientRect returns 0s, so width should be '0px'
-        expect(listbox.style.width).toMatch(/^\d+px$/);
+        expect(findPopover().style.width).toMatch(/^\d+px$/);
     });
 
     it('sets dropdown top position below trigger button', async () => {
@@ -423,8 +429,7 @@ describe('AppSelect', () => {
         await wrapper.find('button').trigger('click');
         await nextTick();
 
-        const listbox = findListbox();
-        expect(listbox.style.top).toMatch(/^\d+px$/);
+        expect(findPopover().style.top).toMatch(/^\d+px$/);
     });
 
     it('closes dropdown on window scroll', async () => {
@@ -542,5 +547,337 @@ describe('AppSelect', () => {
         expect(removeSpy).toHaveBeenCalledWith('resize', expect.any(Function));
 
         removeSpy.mockRestore();
+    });
+
+    const contactOptions = [
+        { value: 1, label: 'Mei Tanaka', phone: '+81 90 5550 1234' },
+        { value: 2, label: 'Ethan Foster', phone: '+1 202 555 0147' },
+        { value: 3, label: 'Elena Rodriguez', phone: '+34 612 555 048' },
+    ];
+
+    const mountOpen = async (props, slots = {}) => {
+        const wrapper = mount(AppSelect, {
+            props,
+            slots,
+            attachTo: document.body,
+        });
+        await wrapper.find(TRIGGER_SELECTOR).trigger('click');
+        await nextTick();
+        return wrapper;
+    };
+
+    it('draws the field variant as a bordered button with a chevron', () => {
+        const wrapper = mount(AppSelect, {
+            props: { options: defaultOptions },
+        });
+
+        const trigger = wrapper.find(TRIGGER_SELECTOR);
+        expect(trigger.element.tagName).toBe('BUTTON');
+        expect(trigger.classes()).toContain('border');
+        expect(trigger.find('svg').exists()).toBe(true);
+    });
+
+    it('draws the inline variant without a border or a chevron', () => {
+        const wrapper = mount(AppSelect, {
+            props: { options: defaultOptions, variant: 'inline' },
+        });
+
+        const trigger = wrapper.find(TRIGGER_SELECTOR);
+        expect(trigger.classes()).not.toContain('border');
+        expect(trigger.find('svg').exists()).toBe(false);
+    });
+
+    it('makes the inline trigger a focusable element that is not a button', () => {
+        const wrapper = mount(AppSelect, {
+            props: { options: defaultOptions, variant: 'inline' },
+        });
+
+        const trigger = wrapper.find(TRIGGER_SELECTOR);
+        expect(trigger.element.tagName).toBe('DIV');
+        expect(trigger.attributes('role')).toBe('button');
+        expect(trigger.attributes('tabindex')).toBe('0');
+    });
+
+    it('selects an option in the inline variant', async () => {
+        const wrapper = await mountOpen({
+            options: defaultOptions,
+            variant: 'inline',
+        });
+
+        findAllOptions()[2].click();
+
+        expect(wrapper.emitted('update:modelValue')[0]).toEqual(['opt3']);
+    });
+
+    it('does not open a disabled inline select', async () => {
+        const wrapper = await mountOpen({
+            options: defaultOptions,
+            variant: 'inline',
+            disabled: true,
+        });
+
+        const trigger = wrapper.find(TRIGGER_SELECTOR);
+        expect(trigger.attributes('aria-expanded')).toBe('false');
+        expect(trigger.attributes('aria-disabled')).toBe('true');
+        expect(trigger.attributes('tabindex')).toBe('-1');
+    });
+
+    it('does not open when a link inside the trigger is clicked', async () => {
+        const wrapper = mount(AppSelect, {
+            props: {
+                options: defaultOptions,
+                modelValue: 'opt1',
+                variant: 'inline',
+            },
+            slots: { value: '<a href="#contact">Mei Tanaka</a>' },
+            attachTo: document.body,
+        });
+
+        await wrapper.find('a').trigger('click');
+
+        expect(wrapper.find(TRIGGER_SELECTOR).attributes('aria-expanded')).toBe(
+            'false',
+        );
+    });
+
+    it('renders the icon in front of the value', () => {
+        const wrapper = mount(AppSelect, {
+            props: { options: defaultOptions, icon: 'bell' },
+        });
+
+        const trigger = wrapper.find(TRIGGER_SELECTOR);
+        expect(trigger.element.firstElementChild.tagName).toBe('svg');
+    });
+
+    it('renders each option through the option slot', async () => {
+        await mountOpen(
+            { options: contactOptions, modelValue: 2 },
+            {
+                option: `<template #option="{ option, selected }">
+                    <span class="custom-option">{{ option.label }} | {{ option.phone }} | {{ selected }}</span>
+                </template>`,
+            },
+        );
+
+        const rendered = [...document.querySelectorAll('.custom-option')].map(
+            (el) => el.textContent,
+        );
+        expect(rendered).toEqual([
+            'Mei Tanaka | +81 90 5550 1234 | false',
+            'Ethan Foster | +1 202 555 0147 | true',
+            'Elena Rodriguez | +34 612 555 048 | false',
+        ]);
+    });
+
+    it('keeps the check mark on the selected option beside the option slot', async () => {
+        await mountOpen(
+            { options: contactOptions, modelValue: 2 },
+            { option: '<span class="custom-option">custom</span>' },
+        );
+
+        const options = findAllOptions();
+        expect(options[1].querySelector('.app-select-check')).not.toBeNull();
+        expect(options[0].querySelector('.app-select-check')).toBeNull();
+    });
+
+    it('renders the trigger through the value slot', () => {
+        const wrapper = mount(AppSelect, {
+            props: { options: contactOptions, modelValue: 2 },
+            slots: {
+                value: `<template #value="{ selected: [contact] }">
+                    <span class="custom-value">{{ contact.label }} ({{ contact.phone }})</span>
+                </template>`,
+            },
+        });
+
+        expect(wrapper.find('.custom-value').text()).toBe(
+            'Ethan Foster (+1 202 555 0147)',
+        );
+    });
+
+    it('shows the placeholder, not the value slot, while nothing is selected', () => {
+        const wrapper = mount(AppSelect, {
+            props: { options: contactOptions, placeholder: 'Add a client' },
+            slots: { value: '<span class="custom-value">custom</span>' },
+        });
+
+        expect(wrapper.find('.custom-value').exists()).toBe(false);
+        expect(wrapper.find('.app-select-placeholder').text()).toBe(
+            'Add a client',
+        );
+    });
+
+    it('renders the value slot for a value that is not among the options', () => {
+        const wrapper = mount(AppSelect, {
+            props: { options: [], modelValue: [7], multiple: true },
+            slots: {
+                value: `<template #value="{ values }">
+                    <span class="custom-value">{{ values.length }} selected</span>
+                </template>`,
+            },
+        });
+
+        expect(wrapper.find('.custom-value').text()).toBe('1 selected');
+    });
+
+    it('adds an option to the value when multiple', async () => {
+        const wrapper = await mountOpen({
+            options: contactOptions,
+            modelValue: [1],
+            multiple: true,
+        });
+
+        findAllOptions()[2].click();
+
+        expect(wrapper.emitted('update:modelValue')[0]).toEqual([[1, 3]]);
+    });
+
+    it('removes a selected option from the value when multiple', async () => {
+        const wrapper = await mountOpen({
+            options: contactOptions,
+            modelValue: [1, 3],
+            multiple: true,
+        });
+
+        findAllOptions()[0].click();
+
+        expect(wrapper.emitted('update:modelValue')[0]).toEqual([[3]]);
+    });
+
+    it('stays open after a pick when multiple', async () => {
+        const wrapper = await mountOpen({
+            options: contactOptions,
+            modelValue: [],
+            multiple: true,
+        });
+
+        findAllOptions()[0].click();
+        await nextTick();
+
+        expect(wrapper.find(TRIGGER_SELECTOR).attributes('aria-expanded')).toBe(
+            'true',
+        );
+        expect(findListbox().getAttribute('aria-multiselectable')).toBe('true');
+    });
+
+    it('checks every selected option and joins their labels when multiple', async () => {
+        const wrapper = await mountOpen({
+            options: contactOptions,
+            modelValue: [1, 3],
+            multiple: true,
+        });
+
+        const checked = [...findAllOptions()].map(
+            (option) => option.querySelector('.app-select-check') !== null,
+        );
+        expect(checked).toEqual([true, false, true]);
+        expect(wrapper.find('.app-select-value').text()).toBe(
+            'Mei Tanaka, Elena Rodriguez',
+        );
+    });
+
+    it('reads the bare multiple attribute as true', async () => {
+        const wrapper = await mountOpen({
+            options: contactOptions,
+            modelValue: [1],
+            multiple: '',
+        });
+
+        findAllOptions()[1].click();
+
+        expect(wrapper.emitted('update:modelValue')[0]).toEqual([[1, 2]]);
+    });
+
+    it('has no search input unless searchable', async () => {
+        await mountOpen({ options: contactOptions });
+
+        expect(findSearch()).toBeNull();
+    });
+
+    it('focuses the search input when a searchable select opens', async () => {
+        await mountOpen({
+            options: contactOptions,
+            searchable: true,
+            searchPlaceholder: 'Add or remove a client…',
+        });
+        await nextTick();
+
+        expect(document.activeElement).toBe(findSearch());
+        expect(findSearch().placeholder).toBe('Add or remove a client…');
+    });
+
+    it('filters the options by label and emits search', async () => {
+        const wrapper = await mountOpen({
+            options: contactOptions,
+            searchable: true,
+        });
+
+        await typeIntoSearch('el');
+
+        const labels = [...findAllOptions()].map((option) =>
+            option.textContent.trim(),
+        );
+        expect(labels).toEqual(['Elena Rodriguez']);
+        expect(wrapper.emitted('search')[0]).toEqual(['el']);
+    });
+
+    it('leaves the options unfiltered with remoteSearch', async () => {
+        const wrapper = await mountOpen({
+            options: contactOptions,
+            searchable: true,
+            remoteSearch: true,
+        });
+
+        await typeIntoSearch('555');
+
+        expect(findAllOptions().length).toBe(3);
+        expect(wrapper.emitted('search')[0]).toEqual(['555']);
+    });
+
+    it('shows the empty slot with the query when nothing matches', async () => {
+        await mountOpen(
+            { options: contactOptions, searchable: true },
+            {
+                empty: `<template #empty="{ query }">
+                    <span class="custom-empty">Add contact "{{ query }}"</span>
+                </template>`,
+            },
+        );
+
+        await typeIntoSearch('zzz');
+
+        expect(document.querySelector('.custom-empty').textContent).toBe(
+            'Add contact "zzz"',
+        );
+    });
+
+    it('selects the first match with Enter from the search input', async () => {
+        const wrapper = await mountOpen({
+            options: contactOptions,
+            searchable: true,
+        });
+
+        await typeIntoSearch('ethan');
+        findSearch().dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Enter' }),
+        );
+
+        expect(wrapper.emitted('update:modelValue')[0]).toEqual([2]);
+    });
+
+    it('clears the query when it closes', async () => {
+        const wrapper = await mountOpen({
+            options: contactOptions,
+            searchable: true,
+        });
+
+        await typeIntoSearch('ethan');
+        findSearch().dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Escape' }),
+        );
+        await nextTick();
+
+        expect(findSearch().value).toBe('');
+        expect(wrapper.emitted('search')).toEqual([['ethan'], ['']]);
     });
 });

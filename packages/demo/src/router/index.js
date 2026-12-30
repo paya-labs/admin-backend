@@ -13,6 +13,7 @@ import Forms from '../pages/Forms.vue';
 import Icons from '../pages/Icons.vue';
 import Modals from '../pages/Modals.vue';
 import Pagination from '../pages/Pagination.vue';
+import Select from '../pages/Select.vue';
 import Tables from '../pages/Tables.vue';
 import Theme from '../pages/Theme.vue';
 import Toast from '../pages/Toast.vue';
@@ -92,6 +93,11 @@ const routes = [
         path: '/calendar',
         name: 'Calendar',
         component: Calendar,
+    },
+    {
+        path: '/select',
+        name: 'Select',
+        component: Select,
     },
     {
         path: '/editor',

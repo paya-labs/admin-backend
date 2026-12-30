@@ -124,6 +124,7 @@ export type { IconDefinition, IconName } from './icons';
 // Re-export component types
 export type { ViewOption } from './components/AppCalendarViewTabs.vue';
 export type { AppComboboxProps } from './components/AppCombobox.types';
+export type { AppSelectProps } from './components/AppSelect.types';
 export type {
     EditorAttachment,
     EditorToolbarItem,
