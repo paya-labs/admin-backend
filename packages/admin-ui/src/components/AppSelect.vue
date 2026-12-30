@@ -47,7 +47,9 @@ const dropdownPos = ref<Record<string, string>>({});
 
 const POPOVER_GAP_PX = 4;
 const LIST_MAX_HEIGHT_PX = 240;
-const SEARCH_HEIGHT_PX = 37;
+const SEARCH_INPUT_HEIGHT_PX = 36;
+const SEARCH_BORDER_PX = 1;
+const NO_VALUE = '';
 
 const updateDropdownPosition = (): void => {
     if (!triggerRef.value) return;
@@ -57,22 +59,26 @@ const updateDropdownPosition = (): void => {
     const spaceBelow = window.innerHeight - rect.bottom;
     let popoverMaxHeight = LIST_MAX_HEIGHT_PX;
     if (props.searchable) {
-        popoverMaxHeight += SEARCH_HEIGHT_PX;
+        popoverMaxHeight += SEARCH_INPUT_HEIGHT_PX + SEARCH_BORDER_PX;
     }
-    const flip = spaceBelow < popoverMaxHeight && rect.top > spaceBelow;
-    dropdownPos.value = {
+    const opensUpward = spaceBelow < popoverMaxHeight && rect.top > spaceBelow;
+    const position = {
         position: 'fixed',
-        ...(flip
-            ? { bottom: `${window.innerHeight - rect.top + POPOVER_GAP_PX}px` }
-            : { top: `${rect.bottom + POPOVER_GAP_PX}px` }),
         left: `${rect.left}px`,
         width: `${rect.width}px`,
     };
+    if (opensUpward) {
+        const bottom = window.innerHeight - rect.top + POPOVER_GAP_PX;
+        dropdownPos.value = { ...position, bottom: `${bottom}px` };
+    } else {
+        const top = rect.bottom + POPOVER_GAP_PX;
+        dropdownPos.value = { ...position, top: `${top}px` };
+    }
 };
 
 const selectedValues = computed<SelectValue[]>(() => {
     const model: SelectValue | SelectValue[] | undefined = props.modelValue;
-    if (model === undefined || model === '') return [];
+    if (model === undefined || model === NO_VALUE) return [];
     if (Array.isArray(model)) return model;
     return [model];
 });
@@ -102,8 +108,22 @@ const hasError = computed(() => Boolean(props.error));
 const isInline = computed(() => props.variant === 'inline');
 
 const isMultiple = computed(() => {
-    if (props.multiple === undefined) return false;
-    return props.multiple !== false;
+    const multiple: unknown = props.multiple;
+    const isBareAttribute = multiple === '';
+    return multiple === true || isBareAttribute;
+});
+
+const triggerTag = computed(() => (isInline.value ? 'div' : 'button'));
+
+const triggerAttrs = computed(() => {
+    if (isInline.value) {
+        return {
+            role: 'button',
+            tabindex: props.disabled ? -1 : 0,
+            'aria-disabled': props.disabled || undefined,
+        };
+    }
+    return { type: 'button', disabled: props.disabled };
 });
 
 const TRIGGER_CLASS =
@@ -142,8 +162,6 @@ const triggerClass = computed(() => {
         fieldBorderClass.value,
     ];
 });
-
-const inlineTabindex = computed(() => (props.disabled ? -1 : 0));
 
 const optionClass = (option: T, index: number): string => {
     if (option.disabled) return 'text-muted cursor-not-allowed opacity-50';
@@ -228,6 +246,19 @@ const selectHighlighted = (): void => {
     }
 };
 
+const selectHighlightedOrOpen = (): void => {
+    if (isOpen.value) {
+        selectHighlighted();
+    } else {
+        openDropdown();
+    }
+};
+
+const highlightOption = (option: T, index: number): void => {
+    if (option.disabled) return;
+    highlightedIndex.value = index;
+};
+
 const handleSearchInput = (event: Event): void => {
     query.value = (event.target as HTMLInputElement).value;
     highlightedIndex.value = 0;
@@ -238,26 +269,18 @@ const handleKeydown = (event: KeyboardEvent): void => {
     if (props.disabled) return;
     if (isNestedControl(event.target)) return;
 
-    const typesIntoSearch = event.target === searchRef.value;
+    const isFromSearchInput = event.target === searchRef.value;
 
     switch (event.key) {
         case ' ':
-            if (typesIntoSearch) return;
+            if (isFromSearchInput) return;
             event.preventDefault();
-            if (isOpen.value) {
-                selectHighlighted();
-            } else {
-                openDropdown();
-            }
+            selectHighlightedOrOpen();
             break;
 
         case 'Enter':
             event.preventDefault();
-            if (isOpen.value) {
-                selectHighlighted();
-            } else {
-                openDropdown();
-            }
+            selectHighlightedOrOpen();
             break;
 
         case 'Escape':
@@ -285,7 +308,7 @@ const handleKeydown = (event: KeyboardEvent): void => {
             break;
 
         case 'Home':
-            if (typesIntoSearch) return;
+            if (isFromSearchInput) return;
             event.preventDefault();
             if (isOpen.value) {
                 highlightedIndex.value = findNextEnabledIndex(0, 1);
@@ -293,7 +316,7 @@ const handleKeydown = (event: KeyboardEvent): void => {
             break;
 
         case 'End':
-            if (typesIntoSearch) return;
+            if (isFromSearchInput) return;
             event.preventDefault();
             if (isOpen.value) {
                 highlightedIndex.value = findNextEnabledIndex(
@@ -406,14 +429,10 @@ onBeforeUnmount(() => {
         </label>
 
         <component
-            :is="isInline ? 'div' : 'button'"
+            :is="triggerTag"
             ref="triggerRef"
             :id="selectId"
-            :type="isInline ? undefined : 'button'"
-            :role="isInline ? 'button' : undefined"
-            :tabindex="isInline ? inlineTabindex : undefined"
-            :disabled="isInline ? undefined : disabled"
-            :aria-disabled="isInline && disabled ? true : undefined"
+            v-bind="triggerAttrs"
             :aria-expanded="isOpen"
             :aria-haspopup="'listbox'"
             :aria-labelledby="label ? `${selectId}-label` : undefined"
@@ -501,7 +520,8 @@ onBeforeUnmount(() => {
                         :aria-labelledby="
                             label ? `${selectId}-label` : undefined
                         "
-                        class="max-h-60 overflow-auto py-1.5"
+                        class="overflow-auto py-1.5"
+                        :style="{ maxHeight: `${LIST_MAX_HEIGHT_PX}px` }"
                     >
                         <li
                             v-for="(option, index) in visibleOptions"
@@ -514,9 +534,7 @@ onBeforeUnmount(() => {
                                 optionClass(option, index),
                             ]"
                             @click="selectOption(option)"
-                            @mouseenter="
-                                !option.disabled && (highlightedIndex = index)
-                            "
+                            @mouseenter="highlightOption(option, index)"
                         >
                             <slot
                                 name="option"

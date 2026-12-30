@@ -67,11 +67,15 @@ function showSelectedRemoteContacts() {
     remoteOptions.value = contactsWithIds(remoteContacts.value);
 }
 
+function digitsOf(text) {
+    return text.replace(/\D/g, '');
+}
+
 function matchesNameOrPhone(contact, query) {
-    const needle = query.toLowerCase();
-    const digits = query.replace(/\D/g, '');
-    if (contact.label.toLowerCase().includes(needle)) return true;
-    return digits !== '' && contact.phone.replace(/\D/g, '').includes(digits);
+    if (contact.label.toLowerCase().includes(query.toLowerCase())) return true;
+    const queryDigits = digitsOf(query);
+    if (queryDigits === '') return false;
+    return digitsOf(contact.phone).includes(queryDigits);
 }
 
 function onRemoteSearch(query) {
@@ -129,7 +133,8 @@ const fieldError = ref('');
                 <div class="max-w-2xl space-y-4">
                     <p class="text-muted text-sm">
                         <code>#option="{ option, selected }"</code> draws each
-                        entry of the list; <code>#value="{ selected }"</code>
+                        entry of the list;
+                        <code>#value="{ selected }"</code>
                         draws the trigger. The select keeps the check mark, the
                         hover and the keyboard. The options here carry an extra
                         <code>color</code> field that only the page reads.
@@ -140,15 +145,15 @@ const fieldError = ref('');
                             variant="inline"
                             :options="serviceOptions"
                         >
-                            <template #value="{ selected }">
+                            <template #value="{ selected: [service] }">
                                 <span class="flex items-center gap-2">
                                     <span
                                         class="h-2 w-2 shrink-0 rounded-full"
                                         :style="{
-                                            backgroundColor: selected[0].color,
+                                            backgroundColor: service.color,
                                         }"
                                     />
-                                    {{ selected[0].label }}
+                                    {{ service.label }}
                                 </span>
                             </template>
                             <template #option="{ option, selected }">
@@ -367,15 +372,15 @@ const fieldError = ref('');
                         label="Service"
                         :options="serviceOptions"
                     >
-                        <template #value="{ selected }">
+                        <template #value="{ selected: [service] }">
                             <span class="flex items-center gap-2">
                                 <span
                                     class="h-2 w-2 shrink-0 rounded-full"
                                     :style="{
-                                        backgroundColor: selected[0].color,
+                                        backgroundColor: service.color,
                                     }"
                                 />
-                                {{ selected[0].label }}
+                                {{ service.label }}
                             </span>
                         </template>
                         <template #option="{ option }">

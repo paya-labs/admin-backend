@@ -21,7 +21,7 @@ export interface AppSelectProps<
     size?: ControlSize;
     variant?: SelectVariant;
     icon?: IconName;
-    multiple?: Multiple & boolean;
+    multiple?: Multiple;
     searchable?: boolean;
     remoteSearch?: boolean;
     searchPlaceholder?: string;

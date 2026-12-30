@@ -14,7 +14,7 @@ const findListbox = () => document.querySelector('ul[role="listbox"]');
 const findAllOptions = () => document.querySelectorAll('li[role="option"]');
 const findPopover = () => document.querySelector('.app-select-popover');
 const findSearch = () => document.querySelector('.app-select-search');
-const TRIGGER = '[aria-haspopup="listbox"]';
+const TRIGGER_SELECTOR = '[aria-haspopup="listbox"]';
 const typeIntoSearch = async (text) => {
     const search = findSearch();
     search.value = text;
@@ -561,7 +561,7 @@ describe('AppSelect', () => {
             slots,
             attachTo: document.body,
         });
-        await wrapper.find(TRIGGER).trigger('click');
+        await wrapper.find(TRIGGER_SELECTOR).trigger('click');
         await nextTick();
         return wrapper;
     };
@@ -571,7 +571,7 @@ describe('AppSelect', () => {
             props: { options: defaultOptions },
         });
 
-        const trigger = wrapper.find(TRIGGER);
+        const trigger = wrapper.find(TRIGGER_SELECTOR);
         expect(trigger.element.tagName).toBe('BUTTON');
         expect(trigger.classes()).toContain('border');
         expect(trigger.find('svg').exists()).toBe(true);
@@ -582,7 +582,7 @@ describe('AppSelect', () => {
             props: { options: defaultOptions, variant: 'inline' },
         });
 
-        const trigger = wrapper.find(TRIGGER);
+        const trigger = wrapper.find(TRIGGER_SELECTOR);
         expect(trigger.classes()).not.toContain('border');
         expect(trigger.find('svg').exists()).toBe(false);
     });
@@ -592,7 +592,7 @@ describe('AppSelect', () => {
             props: { options: defaultOptions, variant: 'inline' },
         });
 
-        const trigger = wrapper.find(TRIGGER);
+        const trigger = wrapper.find(TRIGGER_SELECTOR);
         expect(trigger.element.tagName).toBe('DIV');
         expect(trigger.attributes('role')).toBe('button');
         expect(trigger.attributes('tabindex')).toBe('0');
@@ -616,7 +616,7 @@ describe('AppSelect', () => {
             disabled: true,
         });
 
-        const trigger = wrapper.find(TRIGGER);
+        const trigger = wrapper.find(TRIGGER_SELECTOR);
         expect(trigger.attributes('aria-expanded')).toBe('false');
         expect(trigger.attributes('aria-disabled')).toBe('true');
         expect(trigger.attributes('tabindex')).toBe('-1');
@@ -635,7 +635,9 @@ describe('AppSelect', () => {
 
         await wrapper.find('a').trigger('click');
 
-        expect(wrapper.find(TRIGGER).attributes('aria-expanded')).toBe('false');
+        expect(wrapper.find(TRIGGER_SELECTOR).attributes('aria-expanded')).toBe(
+            'false',
+        );
     });
 
     it('renders the icon in front of the value', () => {
@@ -643,7 +645,7 @@ describe('AppSelect', () => {
             props: { options: defaultOptions, icon: 'bell' },
         });
 
-        const trigger = wrapper.find(TRIGGER);
+        const trigger = wrapper.find(TRIGGER_SELECTOR);
         expect(trigger.element.firstElementChild.tagName).toBe('svg');
     });
 
@@ -682,8 +684,8 @@ describe('AppSelect', () => {
         const wrapper = mount(AppSelect, {
             props: { options: contactOptions, modelValue: 2 },
             slots: {
-                value: `<template #value="{ selected }">
-                    <span class="custom-value">{{ selected[0].label }} ({{ selected[0].phone }})</span>
+                value: `<template #value="{ selected: [contact] }">
+                    <span class="custom-value">{{ contact.label }} ({{ contact.phone }})</span>
                 </template>`,
             },
         });
@@ -752,7 +754,9 @@ describe('AppSelect', () => {
         findAllOptions()[0].click();
         await nextTick();
 
-        expect(wrapper.find(TRIGGER).attributes('aria-expanded')).toBe('true');
+        expect(wrapper.find(TRIGGER_SELECTOR).attributes('aria-expanded')).toBe(
+            'true',
+        );
         expect(findListbox().getAttribute('aria-multiselectable')).toBe('true');
     });
 
@@ -810,7 +814,9 @@ describe('AppSelect', () => {
 
         await typeIntoSearch('el');
 
-        const labels = [...findAllOptions()].map((o) => o.textContent.trim());
+        const labels = [...findAllOptions()].map((option) =>
+            option.textContent.trim(),
+        );
         expect(labels).toEqual(['Elena Rodriguez']);
         expect(wrapper.emitted('search')[0]).toEqual(['el']);
     });
