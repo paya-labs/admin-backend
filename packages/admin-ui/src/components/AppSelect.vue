@@ -54,8 +54,6 @@ const NO_VALUE = '';
 const updateDropdownPosition = (): void => {
     if (!triggerRef.value) return;
     const rect = triggerRef.value.getBoundingClientRect();
-    // Opens upward when the popover would run off the bottom of the
-    // viewport and there is more room above.
     const spaceBelow = window.innerHeight - rect.bottom;
     let popoverMaxHeight = LIST_MAX_HEIGHT_PX;
     if (props.searchable) {
@@ -545,8 +543,6 @@ onBeforeUnmount(() => {
                                     option.label
                                 }}</span>
                             </slot>
-
-                            <!-- Checkmark for selected option -->
                             <span
                                 v-if="isSelected(option)"
                                 class="app-select-check text-text-secondary absolute inset-y-0 right-0 flex items-center pr-2"
