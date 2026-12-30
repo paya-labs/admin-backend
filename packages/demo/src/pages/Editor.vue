@@ -223,7 +223,6 @@ function onRemoveAttachment(id) {
             </div>
         </section>
 
-        <!-- Status slot -->
         <section class="space-y-4">
             <h2 class="text-text text-lg font-semibold">
                 Note with save status

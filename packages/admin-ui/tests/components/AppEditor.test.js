@@ -146,7 +146,6 @@ describe('AppEditor', () => {
         expect(toolbar.exists()).toBe(true);
 
         const buttons = toolbar.findAll('button');
-        // H1, H2, H3, B, I, U, S, UL, OL, Quote = 10 buttons
         expect(buttons.length).toBe(10);
     });
 
@@ -195,7 +194,6 @@ describe('AppEditor', () => {
         await waitForEditor();
 
         const separators = toolbarOf(wrapper).findAll('[role="separator"]');
-        // 4 groups = 3 separators
         expect(separators.length).toBe(3);
     });
 
@@ -315,7 +313,6 @@ describe('AppEditor', () => {
         ).toBe(false);
 
         const separators = toolbarOf(wrapper).findAll('[role="separator"]');
-        // 2 groups (text decoration, lists) = 1 separator
         expect(separators.length).toBe(1);
     });
 
