@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { Placeholder } from '@tiptap/extensions';
 import { Markdown } from '@tiptap/markdown';
 import StarterKit from '@tiptap/starter-kit';
 import { EditorContent, useEditor } from '@tiptap/vue-3';
-import { computed, onBeforeUnmount, ref, useId, watch } from 'vue';
+import { BubbleMenu } from '@tiptap/vue-3/menus';
+import { computed, onBeforeUnmount, ref, useId, useSlots, watch } from 'vue';
 import {
     EDITOR_TOOLBAR_ITEMS,
     type EditorAttachment,
@@ -41,7 +43,18 @@ const emit = defineEmits<{
     'remove-attachment': [id: string];
 }>();
 
+const slots = useSlots();
+
 const editorId = useId();
+
+const BUBBLE_MENU_OPTIONS = { strategy: 'fixed', placement: 'top' } as const;
+
+const EDITOR_BUTTON_BASE_CLASS =
+    'inline-flex h-7 min-w-[28px] items-center justify-center rounded px-1.5 text-xs font-semibold transition-colors duration-[var(--transition-fast)] disabled:cursor-not-allowed disabled:opacity-50';
+const FOOTER_ALIGNED_WITH_TEXT_CLASS = '-ml-1.5';
+const EDITOR_BUTTON_ACTIVE_CLASS = 'bg-primary-500 text-inverse';
+const EDITOR_BUTTON_IDLE_CLASS =
+    'text-text-secondary hover:bg-surface-hover hover:text-text';
 
 const hasError = computed(() => Boolean(props.error));
 
@@ -56,6 +69,7 @@ const editor = useEditor({
             heading: { levels: [1, 2, 3] },
         }),
         Markdown,
+        Placeholder.configure({ placeholder: props.placeholder }),
     ],
     editorProps: {
         attributes: {
@@ -64,9 +78,6 @@ const editor = useEditor({
             role: 'textbox',
             'aria-multiline': 'true',
             'aria-label': props.label || 'Rich text editor',
-            ...(props.placeholder
-                ? { 'data-placeholder': props.placeholder }
-                : {}),
         },
     },
     onUpdate: ({ editor: ed }) => {
@@ -148,6 +159,10 @@ const showMarkdownToggle = computed(() =>
 );
 
 const showAttach = computed(() => enabledItems.value.includes('attach'));
+
+const showFooter = computed(
+    () => showAttach.value || showMarkdownToggle.value || Boolean(slots.status),
+);
 
 const fileInput = ref<HTMLInputElement | null>(null);
 
@@ -279,7 +294,6 @@ const toolbarGroups = computed<ToolbarGroup[]>(() => {
 
 <template>
     <div class="app-editor-wrapper w-full">
-        <!-- Label -->
         <label
             v-if="label"
             :for="editorId"
@@ -289,23 +303,15 @@ const toolbarGroups = computed<ToolbarGroup[]>(() => {
             <span v-if="required" class="text-danger ml-0.5">*</span>
         </label>
 
-        <!-- Editor container -->
         <div
-            :class="[
-                'overflow-hidden rounded-md border',
-                'bg-input-bg',
-                'transition-colors duration-[var(--transition-fast)]',
-                'focus-within:ring-focus-ring focus-within:border-transparent focus-within:ring-2',
-                disabled ? 'cursor-not-allowed opacity-50' : '',
-                hasError
-                    ? 'border-danger focus-within:ring-danger'
-                    : 'border-input-border',
-            ]"
+            class="app-editor-body"
+            :class="disabled ? 'cursor-not-allowed opacity-50' : ''"
         >
-            <!-- Toolbar -->
-            <div
-                v-if="editor"
-                class="app-editor-toolbar border-input-border bg-surface-hover flex flex-wrap items-center gap-1 border-b px-2 py-1.5"
+            <BubbleMenu
+                v-if="editor && toolbarGroups.length > 0"
+                :editor="editor"
+                :options="BUBBLE_MENU_OPTIONS"
+                class="app-editor-toolbar border-border bg-surface z-[var(--z-dropdown,9999)] flex items-center gap-1 rounded-lg border px-1.5 py-1 shadow-lg"
                 role="toolbar"
                 aria-label="Formatting options"
             >
@@ -326,39 +332,68 @@ const toolbarGroups = computed<ToolbarGroup[]>(() => {
                         :aria-pressed="btn.isActive()"
                         :disabled="disabled || isMarkdownMode"
                         :class="[
-                            'inline-flex items-center justify-center',
-                            'h-7 min-w-[28px] px-1.5',
-                            'rounded text-xs font-semibold',
-                            'transition-colors duration-[var(--transition-fast)]',
-                            'disabled:cursor-not-allowed disabled:opacity-50',
+                            EDITOR_BUTTON_BASE_CLASS,
                             btn.isActive()
-                                ? 'bg-primary-500 text-inverse'
-                                : 'text-text-secondary hover:bg-surface hover:text-text',
+                                ? EDITOR_BUTTON_ACTIVE_CLASS
+                                : EDITOR_BUTTON_IDLE_CLASS,
                         ]"
                         @click="btn.action()"
                     >
                         {{ btn.label }}
                     </button>
                 </template>
+            </BubbleMenu>
 
-                <!-- Attach -->
+            <EditorContent v-show="!isMarkdownMode" :editor="editor" />
+            <textarea
+                v-if="isMarkdownMode"
+                :value="markdownText"
+                :disabled="disabled"
+                class="app-editor-markdown"
+                @input="onMarkdownInput"
+            />
+
+            <div
+                v-if="attachments.length > 0"
+                class="app-editor-attachments flex flex-wrap gap-1.5 py-2"
+            >
+                <span
+                    v-for="attachment in attachments"
+                    :key="attachment.id"
+                    class="border-input-border text-text-secondary inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs"
+                >
+                    <span>{{ attachment.name }}</span>
+                    <span
+                        v-if="attachment.size !== undefined"
+                        class="text-muted"
+                    >
+                        {{ formatFileSize(attachment.size) }}
+                    </span>
+                    <button
+                        type="button"
+                        :aria-label="`Remove ${attachment.name}`"
+                        :disabled="disabled"
+                        class="text-muted hover:text-text inline-flex items-center justify-center rounded-full transition-colors duration-[var(--transition-fast)] disabled:cursor-not-allowed disabled:opacity-50"
+                        @click="emit('remove-attachment', attachment.id)"
+                    >
+                        &times;
+                    </button>
+                </span>
+            </div>
+
+            <div
+                v-if="showFooter"
+                class="app-editor-footer flex items-center gap-1"
+                :class="FOOTER_ALIGNED_WITH_TEXT_CLASS"
+            >
                 <template v-if="showAttach">
-                    <div
-                        v-if="toolbarGroups.length > 0"
-                        class="bg-border-strong mx-0.5 h-5 w-px"
-                        role="separator"
-                    />
                     <button
                         type="button"
                         aria-label="Attach file"
                         :disabled="disabled || isMarkdownMode"
                         :class="[
-                            'inline-flex items-center justify-center',
-                            'h-7 min-w-[28px] px-1.5',
-                            'rounded text-xs font-semibold',
-                            'transition-colors duration-[var(--transition-fast)]',
-                            'disabled:cursor-not-allowed disabled:opacity-50',
-                            'text-text-secondary hover:bg-surface hover:text-text',
+                            EDITOR_BUTTON_BASE_CLASS,
+                            EDITOR_BUTTON_IDLE_CLASS,
                         ]"
                         @click="fileInput?.click()"
                     >
@@ -387,76 +422,33 @@ const toolbarGroups = computed<ToolbarGroup[]>(() => {
                     />
                 </template>
 
-                <!-- Spacer + MD toggle -->
-                <template v-if="showMarkdownToggle">
-                    <div class="flex-grow" />
-                    <div
-                        class="bg-border-strong mx-0.5 h-5 w-px"
-                        role="separator"
-                    />
-                    <button
-                        type="button"
-                        aria-label="Toggle markdown mode"
-                        :aria-pressed="isMarkdownMode"
-                        :disabled="disabled"
-                        :class="[
-                            'inline-flex items-center justify-center',
-                            'h-7 min-w-[28px] px-1.5',
-                            'rounded text-xs font-semibold',
-                            'transition-colors duration-[var(--transition-fast)]',
-                            'disabled:cursor-not-allowed disabled:opacity-50',
-                            isMarkdownMode
-                                ? 'bg-primary-500 text-inverse'
-                                : 'text-text-secondary hover:bg-surface hover:text-text',
-                        ]"
-                        @click="toggleMarkdownMode"
-                    >
-                        MD
-                    </button>
-                </template>
-            </div>
-
-            <!-- Editor content -->
-            <EditorContent v-show="!isMarkdownMode" :editor="editor" />
-            <textarea
-                v-if="isMarkdownMode"
-                :value="markdownText"
-                :disabled="disabled"
-                class="app-editor-markdown"
-                @input="onMarkdownInput"
-            />
-
-            <!-- Attachments -->
-            <div
-                v-if="attachments.length > 0"
-                class="app-editor-attachments border-input-border flex flex-wrap gap-1.5 border-t px-3 py-2"
-            >
-                <span
-                    v-for="attachment in attachments"
-                    :key="attachment.id"
-                    class="border-input-border text-text-secondary inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs"
+                <button
+                    v-if="showMarkdownToggle"
+                    type="button"
+                    aria-label="Toggle markdown mode"
+                    :aria-pressed="isMarkdownMode"
+                    :disabled="disabled"
+                    :class="[
+                        EDITOR_BUTTON_BASE_CLASS,
+                        isMarkdownMode
+                            ? EDITOR_BUTTON_ACTIVE_CLASS
+                            : EDITOR_BUTTON_IDLE_CLASS,
+                    ]"
+                    @click="toggleMarkdownMode"
                 >
-                    <span>{{ attachment.name }}</span>
-                    <span
-                        v-if="attachment.size !== undefined"
-                        class="text-muted"
-                    >
-                        {{ formatFileSize(attachment.size) }}
-                    </span>
-                    <button
-                        type="button"
-                        :aria-label="`Remove ${attachment.name}`"
-                        :disabled="disabled"
-                        class="text-muted hover:text-text inline-flex items-center justify-center rounded-full transition-colors duration-[var(--transition-fast)] disabled:cursor-not-allowed disabled:opacity-50"
-                        @click="emit('remove-attachment', attachment.id)"
-                    >
-                        &times;
-                    </button>
-                </span>
+                    MD
+                </button>
+
+                <div
+                    v-if="slots.status"
+                    class="app-editor-status text-muted ml-auto text-xs"
+                    role="status"
+                >
+                    <slot name="status" />
+                </div>
             </div>
         </div>
 
-        <!-- Footer: error / hint -->
         <div v-if="error || hint" class="mt-1.5 flex items-start">
             <p :class="['text-sm', hasError ? 'text-danger' : 'text-muted']">
                 {{ error || hint }}
@@ -468,8 +460,8 @@ const toolbarGroups = computed<ToolbarGroup[]>(() => {
 <style>
 /* Editor content area */
 .app-editor-wrapper .tiptap {
-    padding: 0.625rem 0.75rem;
-    min-height: 10rem;
+    padding: 0.5rem 0;
+    min-height: 5rem;
     outline: none;
     color: var(--color-text);
     font-size: 0.875rem;
@@ -552,8 +544,8 @@ const toolbarGroups = computed<ToolbarGroup[]>(() => {
 .app-editor-wrapper .app-editor-markdown {
     display: block;
     width: 100%;
-    padding: 0.625rem 0.75rem;
-    min-height: 10rem;
+    padding: 0.5rem 0;
+    min-height: 5rem;
     outline: none;
     border: none;
     resize: vertical;

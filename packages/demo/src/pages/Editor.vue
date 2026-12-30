@@ -2,6 +2,19 @@
 import { AppEditor, EDITOR_TOOLBAR_COMPACT } from '@paya-labs/admin-ui';
 import { ref } from 'vue';
 
+const NOTE_TOOLBAR = [
+    'bold',
+    'italic',
+    'underline',
+    'strike',
+    'bulletList',
+    'orderedList',
+    'blockquote',
+    'attach',
+];
+
+const FAKE_SAVE_DELAY_MS = 600;
+
 const basicContent = ref('');
 const placeholderContent = ref('');
 const errorContent = ref('');
@@ -14,6 +27,18 @@ const disabledContent = ref(
 const liveContent = ref('');
 const markdownContent = ref('');
 const compactContent = ref('');
+
+const noteContent = ref('');
+const noteSaved = ref(false);
+let noteSaveTimer;
+
+function onNoteUpdate() {
+    noteSaved.value = false;
+    clearTimeout(noteSaveTimer);
+    noteSaveTimer = setTimeout(() => {
+        noteSaved.value = true;
+    }, FAKE_SAVE_DELAY_MS);
+}
 
 const attachmentContent = ref('');
 const attachments = ref([
@@ -53,11 +78,13 @@ function onRemoveAttachment(id) {
             <h2 class="text-text text-lg font-semibold">Basic Editor</h2>
             <div class="border-border bg-surface rounded-lg border p-6">
                 <div class="max-w-2xl">
-                    <AppEditor
-                        v-model="basicContent"
-                        label="Article Body"
-                        required
-                    />
+                    <div class="bg-surface-hover rounded-lg p-4">
+                        <AppEditor
+                            v-model="basicContent"
+                            label="Article Body"
+                            required
+                        />
+                    </div>
                 </div>
             </div>
         </section>
@@ -69,12 +96,14 @@ function onRemoveAttachment(id) {
             </h2>
             <div class="border-border bg-surface rounded-lg border p-6">
                 <div class="max-w-2xl">
-                    <AppEditor
-                        v-model="placeholderContent"
-                        label="Description"
-                        placeholder="Start writing your article..."
-                        hint="Use the toolbar to format your content. Markdown shortcuts are also supported."
-                    />
+                    <div class="bg-surface-hover rounded-lg p-4">
+                        <AppEditor
+                            v-model="placeholderContent"
+                            label="Description"
+                            placeholder="Start writing your article..."
+                            hint="Select text to format it. Markdown shortcuts are also supported."
+                        />
+                    </div>
                 </div>
             </div>
         </section>
@@ -84,12 +113,14 @@ function onRemoveAttachment(id) {
             <h2 class="text-text text-lg font-semibold">Validation Error</h2>
             <div class="border-border bg-surface rounded-lg border p-6">
                 <div class="max-w-2xl">
-                    <AppEditor
-                        v-model="errorContent"
-                        label="Content"
-                        error="Content is required and must not be empty"
-                        required
-                    />
+                    <div class="bg-surface-hover rounded-lg p-4">
+                        <AppEditor
+                            v-model="errorContent"
+                            label="Content"
+                            error="Content is required and must not be empty"
+                            required
+                        />
+                    </div>
                 </div>
             </div>
         </section>
@@ -101,10 +132,12 @@ function onRemoveAttachment(id) {
             </h2>
             <div class="border-border bg-surface rounded-lg border p-6">
                 <div class="max-w-2xl">
-                    <AppEditor
-                        v-model="prePopulatedContent"
-                        label="Edit Article"
-                    />
+                    <div class="bg-surface-hover rounded-lg p-4">
+                        <AppEditor
+                            v-model="prePopulatedContent"
+                            label="Edit Article"
+                        />
+                    </div>
                 </div>
             </div>
         </section>
@@ -115,15 +148,16 @@ function onRemoveAttachment(id) {
             <div class="border-border bg-surface rounded-lg border p-6">
                 <div class="max-w-2xl space-y-4">
                     <p class="text-muted text-sm">
-                        Click the <strong>MD</strong> button at the far right of
-                        the toolbar to toggle between rich text and markdown
-                        editing.
+                        Click the <strong>MD</strong> button under the text to
+                        toggle between rich text and markdown editing.
                     </p>
-                    <AppEditor
-                        v-model="markdownContent"
-                        label="Markdown Editor"
-                        placeholder="Try toggling the MD button in the toolbar..."
-                    />
+                    <div class="bg-surface-hover rounded-lg p-4">
+                        <AppEditor
+                            v-model="markdownContent"
+                            label="Markdown Editor"
+                            placeholder="Try toggling the MD button below..."
+                        />
+                    </div>
                 </div>
             </div>
         </section>
@@ -138,12 +172,14 @@ function onRemoveAttachment(id) {
                         the compact preset, or any custom array like
                         <code>:toolbar="['bold', 'italic']"</code>.
                     </p>
-                    <AppEditor
-                        v-model="compactContent"
-                        label="Short Note"
-                        placeholder="Only basic formatting available..."
-                        :toolbar="EDITOR_TOOLBAR_COMPACT"
-                    />
+                    <div class="bg-surface-hover rounded-lg p-4">
+                        <AppEditor
+                            v-model="compactContent"
+                            label="Short Note"
+                            placeholder="Only basic formatting available..."
+                            :toolbar="EDITOR_TOOLBAR_COMPACT"
+                        />
+                    </div>
                 </div>
             </div>
         </section>
@@ -155,25 +191,27 @@ function onRemoveAttachment(id) {
                 <div class="max-w-2xl space-y-4">
                     <p class="text-muted text-sm">
                         Add <code>'attach'</code> to the toolbar to show the
-                        paperclip button (it is opt-in and never part of the
-                        default toolbar). The editor never uploads anything: it
-                        emits <code>@attach</code> with the selected
-                        <code>File[]</code>, the app uploads them and controls
-                        the pills via the <code>attachments</code> prop
+                        paperclip button under the text (it is opt-in and never
+                        part of the default toolbar). The editor never uploads
+                        anything: it emits <code>@attach</code> with the
+                        selected <code>File[]</code>, the app uploads them and
+                        controls the pills via the <code>attachments</code> prop
                         (<code>EditorAttachment[]</code>). Use
                         <code>accept</code> to restrict selectable file types.
                         This demo simulates an upload with a short delay.
                     </p>
-                    <AppEditor
-                        v-model="attachmentContent"
-                        label="Message"
-                        placeholder="Write a message and attach files..."
-                        accept=".pdf,image/*,video/mp4"
-                        :toolbar="[...EDITOR_TOOLBAR_COMPACT, 'attach']"
-                        :attachments="attachments"
-                        @attach="onAttach"
-                        @remove-attachment="onRemoveAttachment"
-                    />
+                    <div class="bg-surface-hover rounded-lg p-4">
+                        <AppEditor
+                            v-model="attachmentContent"
+                            label="Message"
+                            placeholder="Write a message and attach files..."
+                            accept=".pdf,image/*,video/mp4"
+                            :toolbar="[...EDITOR_TOOLBAR_COMPACT, 'attach']"
+                            :attachments="attachments"
+                            @attach="onAttach"
+                            @remove-attachment="onRemoveAttachment"
+                        />
+                    </div>
                     <p
                         v-if="uploadingNames.length"
                         class="text-muted text-sm"
@@ -185,16 +223,50 @@ function onRemoveAttachment(id) {
             </div>
         </section>
 
+        <section class="space-y-4">
+            <h2 class="text-text text-lg font-semibold">
+                Note with save status
+            </h2>
+            <div class="border-border bg-surface rounded-lg border p-6">
+                <div class="max-w-2xl space-y-4">
+                    <p class="text-muted text-sm">
+                        The <code>#status</code> slot sits at the right of the
+                        footer row. The app saves on
+                        <code>update:modelValue</code> and says so there. Select
+                        text to format it. The shaded box stands in for a 400px
+                        side panel; the editor fills whatever holds it.
+                    </p>
+                    <div class="bg-surface-hover w-[400px] rounded-lg p-4">
+                        <AppEditor
+                            v-model="noteContent"
+                            placeholder="Add a note for this session…"
+                            :toolbar="NOTE_TOOLBAR"
+                            :attachments="attachments"
+                            @update:model-value="onNoteUpdate"
+                            @attach="onAttach"
+                            @remove-attachment="onRemoveAttachment"
+                        >
+                            <template v-if="noteSaved" #status
+                                >✓ Saved</template
+                            >
+                        </AppEditor>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <!-- Disabled State -->
         <section class="space-y-4">
             <h2 class="text-text text-lg font-semibold">Disabled</h2>
             <div class="border-border bg-surface rounded-lg border p-6">
                 <div class="max-w-2xl">
-                    <AppEditor
-                        v-model="disabledContent"
-                        label="Read Only Content"
-                        disabled
-                    />
+                    <div class="bg-surface-hover rounded-lg p-4">
+                        <AppEditor
+                            v-model="disabledContent"
+                            label="Read Only Content"
+                            disabled
+                        />
+                    </div>
                 </div>
             </div>
         </section>
@@ -206,11 +278,13 @@ function onRemoveAttachment(id) {
             </h2>
             <div class="border-border bg-surface rounded-lg border p-6">
                 <div class="max-w-2xl space-y-4">
-                    <AppEditor
-                        v-model="liveContent"
-                        label="Type something"
-                        placeholder="Write here and see the HTML output below..."
-                    />
+                    <div class="bg-surface-hover rounded-lg p-4">
+                        <AppEditor
+                            v-model="liveContent"
+                            label="Type something"
+                            placeholder="Write here and see the HTML output below..."
+                        />
+                    </div>
                     <div
                         class="border-border bg-surface-hover rounded-md border p-4"
                     >

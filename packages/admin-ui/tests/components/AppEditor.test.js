@@ -6,6 +6,7 @@ import { EDITOR_TOOLBAR_COMPACT } from '../../src/components/appEditorToolbar';
 // TipTap needs a small delay to initialize the editor
 const waitForEditor = () => new Promise((resolve) => setTimeout(resolve, 100));
 const mountInDocument = () => mount(AppEditor, { attachTo: document.body });
+const toolbarOf = (wrapper) => wrapper.findComponent({ name: 'BubbleMenu' });
 
 enableAutoUnmount(afterEach);
 
@@ -110,45 +111,49 @@ describe('AppEditor', () => {
         expect(wrapper.find('.text-muted').exists()).toBe(false);
     });
 
-    it('applies error border class when error is present', async () => {
+    it('draws no frame around the text', async () => {
+        const wrapper = mount(AppEditor, { props: { error: 'Error' } });
+        await waitForEditor();
+
+        const body = wrapper.find('.app-editor-body');
+        expect(body.classes()).not.toContain('border');
+        expect(body.classes()).not.toContain('border-danger');
+    });
+
+    it('keeps the toolbar out of the page until text is selected', async () => {
+        const wrapper = mountInDocument();
+        await waitForEditor();
+
+        const toolbarElement = toolbarOf(wrapper).element;
+        expect(document.body.contains(toolbarElement)).toBe(false);
+        expect(toolbarElement.getAttribute('role')).toBe('toolbar');
+    });
+
+    it('renders no toolbar when only footer items are enabled', async () => {
         const wrapper = mount(AppEditor, {
-            props: { error: 'Error' },
+            props: { toolbar: ['attach', 'markdown'] },
         });
         await waitForEditor();
 
-        const container = wrapper
-            .find('.app-editor-wrapper > div:not(:first-child)')
-            .exists()
-            ? wrapper.find('.rounded-md')
-            : wrapper.find('.app-editor-wrapper').find('.rounded-md');
-        expect(container.classes()).toContain('border-danger');
-    });
-
-    it('applies normal border class when no error', async () => {
-        const wrapper = mount(AppEditor);
-        await waitForEditor();
-
-        const container = wrapper.find('.rounded-md');
-        expect(container.classes()).toContain('border-input-border');
+        expect(toolbarOf(wrapper).exists()).toBe(false);
     });
 
     it('renders toolbar with formatting buttons', async () => {
         const wrapper = mount(AppEditor);
         await waitForEditor();
 
-        const toolbar = wrapper.find('[role="toolbar"]');
+        const toolbar = toolbarOf(wrapper);
         expect(toolbar.exists()).toBe(true);
 
         const buttons = toolbar.findAll('button');
-        // H1, H2, H3, B, I, U, S, UL, OL, Quote, MD = 11 buttons
-        expect(buttons.length).toBe(11);
+        expect(buttons.length).toBe(10);
     });
 
     it('renders toolbar buttons with correct labels', async () => {
         const wrapper = mount(AppEditor);
         await waitForEditor();
 
-        const buttons = wrapper.findAll('[role="toolbar"] button');
+        const buttons = toolbarOf(wrapper).findAll('button');
         const labels = buttons.map((b) => b.text());
         expect(labels).toEqual([
             'H1',
@@ -161,7 +166,6 @@ describe('AppEditor', () => {
             'UL',
             'OL',
             'Quote',
-            'MD',
         ]);
     });
 
@@ -169,7 +173,7 @@ describe('AppEditor', () => {
         const wrapper = mount(AppEditor);
         await waitForEditor();
 
-        const buttons = wrapper.findAll('[role="toolbar"] button');
+        const buttons = toolbarOf(wrapper).findAll('button');
         buttons.forEach((btn) => {
             expect(btn.attributes('aria-pressed')).toBeDefined();
         });
@@ -179,7 +183,7 @@ describe('AppEditor', () => {
         const wrapper = mount(AppEditor);
         await waitForEditor();
 
-        const buttons = wrapper.findAll('[role="toolbar"] button');
+        const buttons = toolbarOf(wrapper).findAll('button');
         buttons.forEach((btn) => {
             expect(btn.attributes('aria-label')).toBeTruthy();
         });
@@ -189,9 +193,8 @@ describe('AppEditor', () => {
         const wrapper = mount(AppEditor);
         await waitForEditor();
 
-        const separators = wrapper.findAll('[role="separator"]');
-        // 4 groups = 3 separators + 1 before MD toggle = 4 separators
-        expect(separators.length).toBe(4);
+        const separators = toolbarOf(wrapper).findAll('[role="separator"]');
+        expect(separators.length).toBe(3);
     });
 
     it('disables toolbar buttons when disabled', async () => {
@@ -200,7 +203,7 @@ describe('AppEditor', () => {
         });
         await waitForEditor();
 
-        const buttons = wrapper.findAll('[role="toolbar"] button');
+        const buttons = toolbarOf(wrapper).findAll('button');
         buttons.forEach((btn) => {
             expect(btn.element.disabled).toBe(true);
         });
@@ -212,16 +215,18 @@ describe('AppEditor', () => {
         });
         await waitForEditor();
 
-        const container = wrapper.find('.rounded-md');
-        expect(container.classes()).toContain('opacity-50');
+        const body = wrapper.find('.app-editor-body');
+        expect(body.classes()).toContain('opacity-50');
     });
 
     // Markdown mode tests
-    it('renders MD toggle button in toolbar', async () => {
+    it('renders MD toggle button under the text', async () => {
         const wrapper = mount(AppEditor);
         await waitForEditor();
 
-        const mdButton = wrapper.find('[aria-label="Toggle markdown mode"]');
+        const mdButton = wrapper.find(
+            '.app-editor-footer [aria-label="Toggle markdown mode"]',
+        );
         expect(mdButton.exists()).toBe(true);
         expect(mdButton.text()).toBe('MD');
     });
@@ -266,9 +271,8 @@ describe('AppEditor', () => {
         const mdButton = wrapper.find('[aria-label="Toggle markdown mode"]');
         await mdButton.trigger('click');
 
-        const formattingButtons = wrapper
-            .findAll('[role="toolbar"] button')
-            .filter((btn) => btn.text() !== 'MD');
+        const formattingButtons = toolbarOf(wrapper).findAll('button');
+        expect(formattingButtons).not.toHaveLength(0);
         formattingButtons.forEach((btn) => {
             expect(btn.element.disabled).toBe(true);
         });
@@ -279,7 +283,7 @@ describe('AppEditor', () => {
         const wrapper = mount(AppEditor);
         await waitForEditor();
 
-        const buttons = wrapper.findAll('[role="toolbar"] button');
+        const buttons = toolbarOf(wrapper).findAll('button');
         const labels = buttons.map((b) => b.text());
         expect(labels).toEqual([
             'H1',
@@ -292,7 +296,6 @@ describe('AppEditor', () => {
             'UL',
             'OL',
             'Quote',
-            'MD',
         ]);
     });
 
@@ -302,15 +305,14 @@ describe('AppEditor', () => {
         });
         await waitForEditor();
 
-        const buttons = wrapper.findAll('[role="toolbar"] button');
+        const buttons = toolbarOf(wrapper).findAll('button');
         const labels = buttons.map((b) => b.text());
         expect(labels).toEqual(['B', 'I', 'U', 'UL', 'OL']);
         expect(
             wrapper.find('[aria-label="Toggle markdown mode"]').exists(),
         ).toBe(false);
 
-        const separators = wrapper.findAll('[role="separator"]');
-        // 2 groups (text decoration, lists) = 1 separator, no MD separator
+        const separators = toolbarOf(wrapper).findAll('[role="separator"]');
         expect(separators.length).toBe(1);
     });
 
@@ -320,10 +322,10 @@ describe('AppEditor', () => {
         });
         await waitForEditor();
 
-        const buttons = wrapper.findAll('[role="toolbar"] button');
+        const buttons = toolbarOf(wrapper).findAll('button');
         const labels = buttons.map((b) => b.text());
         expect(labels).toEqual(['B', 'I']);
-        expect(wrapper.findAll('[role="separator"]').length).toBe(0);
+        expect(toolbarOf(wrapper).findAll('[role="separator"]').length).toBe(0);
     });
 
     // Attachment tests
@@ -341,7 +343,9 @@ describe('AppEditor', () => {
         });
         await waitForEditor();
 
-        const attachButton = wrapper.find('[aria-label="Attach file"]');
+        const attachButton = wrapper.find(
+            '.app-editor-footer [aria-label="Attach file"]',
+        );
         expect(attachButton.exists()).toBe(true);
         expect(attachButton.find('svg').exists()).toBe(true);
         expect(wrapper.find('input[type="file"]').exists()).toBe(true);
@@ -441,5 +445,36 @@ describe('AppEditor', () => {
         expect(
             wrapper.find('[aria-label="Remove report.pdf"]').element.disabled,
         ).toBe(true);
+    });
+
+    it('renders the status slot at the end of the footer', async () => {
+        const wrapper = mount(AppEditor, {
+            props: { toolbar: ['bold'] },
+            slots: { status: 'Saved' },
+        });
+        await waitForEditor();
+
+        const status = wrapper.find('.app-editor-footer .app-editor-status');
+        expect(status.text()).toBe('Saved');
+        expect(status.attributes('role')).toBe('status');
+    });
+
+    it('renders no footer without attach, markdown or status', async () => {
+        const wrapper = mount(AppEditor, { props: { toolbar: ['bold'] } });
+        await waitForEditor();
+
+        expect(wrapper.find('.app-editor-footer').exists()).toBe(false);
+    });
+
+    it('shows the placeholder while the editor is empty', async () => {
+        const wrapper = mount(AppEditor, {
+            props: { placeholder: 'Add a note' },
+        });
+        await waitForEditor();
+
+        const emptyParagraph = wrapper.find('.tiptap p.is-editor-empty');
+        expect(emptyParagraph.attributes('data-placeholder')).toBe(
+            'Add a note',
+        );
     });
 });
