@@ -19,7 +19,7 @@
         "@tailwindcss/vite": "^4.3.5",
         "@vitejs/plugin-vue": "^6.0.11",
         "tailwindcss": "^4.3.5",
-        "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000",
-        "vite-plus": "1.7.0"
+        "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000",
+        "vite-plus": "1.12.0"
     }
 }
