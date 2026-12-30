@@ -13,6 +13,8 @@ const NOTE_TOOLBAR = [
     'attach',
 ];
 
+const FAKE_SAVE_DELAY_MS = 600;
+
 const basicContent = ref('');
 const placeholderContent = ref('');
 const errorContent = ref('');
@@ -35,7 +37,7 @@ function onNoteUpdate() {
     clearTimeout(noteSaveTimer);
     noteSaveTimer = setTimeout(() => {
         noteSaved.value = true;
-    }, 600);
+    }, FAKE_SAVE_DELAY_MS);
 }
 
 const attachmentContent = ref('');

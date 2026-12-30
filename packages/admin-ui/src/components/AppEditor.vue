@@ -49,8 +49,9 @@ const editorId = useId();
 
 const BUBBLE_MENU_OPTIONS = { strategy: 'fixed', placement: 'top' } as const;
 
-const EDITOR_BUTTON_CLASS =
+const EDITOR_BUTTON_BASE_CLASS =
     'inline-flex h-7 min-w-[28px] items-center justify-center rounded px-1.5 text-xs font-semibold transition-colors duration-[var(--transition-fast)] disabled:cursor-not-allowed disabled:opacity-50';
+const FOOTER_ALIGNED_WITH_TEXT_CLASS = '-ml-1.5';
 const EDITOR_BUTTON_ACTIVE_CLASS = 'bg-primary-500 text-inverse';
 const EDITOR_BUTTON_IDLE_CLASS =
     'text-text-secondary hover:bg-surface-hover hover:text-text';
@@ -331,7 +332,7 @@ const toolbarGroups = computed<ToolbarGroup[]>(() => {
                         :aria-pressed="btn.isActive()"
                         :disabled="disabled || isMarkdownMode"
                         :class="[
-                            EDITOR_BUTTON_CLASS,
+                            EDITOR_BUTTON_BASE_CLASS,
                             btn.isActive()
                                 ? EDITOR_BUTTON_ACTIVE_CLASS
                                 : EDITOR_BUTTON_IDLE_CLASS,
@@ -382,14 +383,18 @@ const toolbarGroups = computed<ToolbarGroup[]>(() => {
 
             <div
                 v-if="showFooter"
-                class="app-editor-footer -ml-1.5 flex items-center gap-1"
+                class="app-editor-footer flex items-center gap-1"
+                :class="FOOTER_ALIGNED_WITH_TEXT_CLASS"
             >
                 <template v-if="showAttach">
                     <button
                         type="button"
                         aria-label="Attach file"
                         :disabled="disabled || isMarkdownMode"
-                        :class="[EDITOR_BUTTON_CLASS, EDITOR_BUTTON_IDLE_CLASS]"
+                        :class="[
+                            EDITOR_BUTTON_BASE_CLASS,
+                            EDITOR_BUTTON_IDLE_CLASS,
+                        ]"
                         @click="fileInput?.click()"
                     >
                         <svg
@@ -424,7 +429,7 @@ const toolbarGroups = computed<ToolbarGroup[]>(() => {
                     :aria-pressed="isMarkdownMode"
                     :disabled="disabled"
                     :class="[
-                        EDITOR_BUTTON_CLASS,
+                        EDITOR_BUTTON_BASE_CLASS,
                         isMarkdownMode
                             ? EDITOR_BUTTON_ACTIVE_CLASS
                             : EDITOR_BUTTON_IDLE_CLASS,
